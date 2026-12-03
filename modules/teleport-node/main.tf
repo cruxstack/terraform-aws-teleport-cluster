@@ -115,9 +115,12 @@ locals {
         keep_alive_count_max = 3
         listen_addr          = "0.0.0.0:3025"
         proxy_listener_mode  = "multiplex"
-        authentication = {
-          second_factor = "otp"
-        }
+        authentication = merge(
+          { second_factor = "otp" },
+          var.teleport_signature_algorithm_suite == null ? {} : {
+            signature_algorithm_suite = var.teleport_signature_algorithm_suite
+          },
+        )
         session_recording = "node-sync"
       }
       proxy_service = {
