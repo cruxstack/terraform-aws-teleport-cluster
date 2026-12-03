@@ -99,6 +99,8 @@ module "auth_servers" {
   teleport_setup_mode        = local.teleport_setup_mode
   teleport_public_addr       = module.teleport_nlb.teleport_dns_name
 
+  teleport_signature_algorithm_suite = var.teleport_signature_algorithm_suite
+
   teleport_bucket_name           = module.s3_bucket.bucket_id
   teleport_ddb_table_events_name = aws_dynamodb_table.events[0].name
   teleport_ddb_table_locks_name  = aws_dynamodb_table.locks[0].name

@@ -57,6 +57,11 @@ variable "teleport_setup_mode" {
   default = true
 }
 
+variable "teleport_signature_algorithm_suite" {
+  type    = string
+  default = null
+}
+
 variable "experimental" {
   type    = bool
   default = false

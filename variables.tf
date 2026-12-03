@@ -28,6 +28,12 @@ variable "teleport_auth_address" {
   default     = ""
 }
 
+variable "teleport_signature_algorithm_suite" {
+  type        = string
+  description = "Signature algorithm suite for the cluster's certificate authorities (`auth_service.authentication.signature_algorithm_suite`), such as `legacy` or `balanced-v1`. `null` keeps the suite the cluster already has. A change applies only to keys created afterwards; rotate the CAs to replace existing keys."
+  default     = null
+}
+
 variable "deletion_protection_enabled" {
   type        = bool
   description = "Enable deletion protection on stateful resources (DynamoDB tables and the consolidated NLB). When `null` (the default) the value follows `!teleport_experimental_mode` so non-experimental clusters protect their resources while experimental clusters remain tear-down friendly."

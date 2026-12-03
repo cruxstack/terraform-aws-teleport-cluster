@@ -107,6 +107,7 @@ for details.
 | `teleport_setup_mode`         | Toggle Teleport setup mode.                                                                                                           | `bool`         | `true`          |    no    |
 | `teleport_experimental_mode`  | Toggle Teleport experimental mode.                                                                                                    | `bool`         | `false`         |    no    |
 | `teleport_auth_address`       | Override the `host[:port]` proxies dial to reach auth. Empty ⇒ cluster FQDN (may be shadowed by PrivateLink private DNS — see notes). | `string`       | `""`            |    no    |
+| `teleport_signature_algorithm_suite` | CA signature algorithm suite (`legacy`, `balanced-v1`, ...). `null` ⇒ keep the cluster's current suite; rotate CAs after a change. | `string` | `null` | no |
 | `deletion_protection_enabled` | Enable deletion protection on the NLB and DynamoDB tables. `null` ⇒ follows `!teleport_experimental_mode`.                            | `bool`         | `null`          |    no    |
 | `instance_config`             | Configuration for the auth and proxy ASGs (`auth`, `proxy` keys with `count`, `sizes`, `spot`).                                       | `object`       | `{}`            |    no    |
 | `nlb_internal`                | Use an internal NLB (private subnets) instead of internet-facing (public subnets).                                                    | `bool`         | `true`          |    no    |
