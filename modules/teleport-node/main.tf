@@ -204,6 +204,7 @@ data "cloudinit_config" "this" {
           teleport_cluster_name         = local.teleport_cluster_name
           teleport_ddb_table_locks_name = local.teleport_ddb_table_locks_name
           teleport_domain_email         = local.teleport_letsencrypt_email
+          teleport_letsencrypt_key_type = var.teleport_letsencrypt_key_type == null ? "" : var.teleport_letsencrypt_key_type
           teleport_domain_name          = local.dns_name
           teleport_bucket_name          = local.teleport_bucket_name
         })

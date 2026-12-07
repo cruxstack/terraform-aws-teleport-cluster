@@ -10,6 +10,17 @@ variable "teleport_letsencrypt_email" {
   description = "The email address to use for Let's Encrypt."
 }
 
+variable "teleport_letsencrypt_key_type" {
+  type        = string
+  description = "Key type of the Let's Encrypt certificate the proxies serve: `ecdsa-p256`, `ecdsa-p384`, `rsa-2048`, `rsa-3072` or `rsa-4096`. `null` keeps certbot's default (ECDSA P-256). When the current certificate's key differs, the auth node's hourly renewal re-issues it."
+  default     = null
+
+  validation {
+    condition     = var.teleport_letsencrypt_key_type == null || contains(["ecdsa-p256", "ecdsa-p384", "rsa-2048", "rsa-3072", "rsa-4096"], coalesce(var.teleport_letsencrypt_key_type, "-"))
+    error_message = "teleport_letsencrypt_key_type must be one of: ecdsa-p256, ecdsa-p384, rsa-2048, rsa-3072, rsa-4096."
+  }
+}
+
 variable "teleport_setup_mode" {
   type        = bool
   description = "Toggle Teleport setup mode."
