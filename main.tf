@@ -99,6 +99,7 @@ module "auth_servers" {
   teleport_setup_mode        = local.teleport_setup_mode
   teleport_public_addr       = module.teleport_nlb.teleport_dns_name
 
+  teleport_letsencrypt_key_type      = var.teleport_letsencrypt_key_type
   teleport_signature_algorithm_suite = var.teleport_signature_algorithm_suite
 
   teleport_bucket_name           = module.s3_bucket.bucket_id

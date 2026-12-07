@@ -92,6 +92,27 @@ module "teleport_cluster" {
 }
 ```
 
+### Optional: Let's Encrypt certificate key type
+
+The auth nodes get the proxies' wildcard certificate from Let's Encrypt with
+certbot, which issues ECDSA P-256 keys by default. Set
+`teleport_letsencrypt_key_type` to request another key type:
+
+```hcl
+module "teleport_cluster" {
+  # ... required inputs ...
+
+  teleport_letsencrypt_key_type = "rsa-4096"
+}
+```
+
+The module replaces the image's `teleport-get-cert` and `teleport-renew-cert`
+scripts with copies that pass the key type to certbot. An existing certificate
+changes on the first hourly renewal check of an auth node launched with the
+setting: when the key of the certificate in the bucket differs, that check
+re-issues it, and the proxies load the new certificate within the hour. Replace
+the auth instances (or wait for their daily replacement) to apply it sooner.
+
 ## Inputs
 
 In addition to the variables documented below, this module includes several
@@ -100,31 +121,32 @@ other optional variables (e.g., `name`, `tags`, etc.) provided by the
 [documentation](https://registry.terraform.io/modules/cloudposse/label/null/latest)
 for details.
 
-| Name                          | Description                                                                                                                           | Type           | Default         | Required |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------- | :------: |
-| `teleport_runtime_version`    | The runtime version of Teleport (v18 recommended).                                                                                    | `string`       | n/a             |   yes    |
-| `teleport_letsencrypt_email`  | The email address to use for Let's Encrypt.                                                                                           | `string`       | n/a             |   yes    |
-| `teleport_setup_mode`         | Toggle Teleport setup mode.                                                                                                           | `bool`         | `true`          |    no    |
-| `teleport_experimental_mode`  | Toggle Teleport experimental mode.                                                                                                    | `bool`         | `false`         |    no    |
-| `teleport_auth_address`       | Override the `host[:port]` proxies dial to reach auth. Empty ⇒ cluster FQDN (may be shadowed by PrivateLink private DNS — see notes). | `string`       | `""`            |    no    |
-| `teleport_signature_algorithm_suite` | CA signature algorithm suite (`legacy`, `balanced-v1`, ...). `null` ⇒ keep the cluster's current suite; rotate CAs after a change. | `string` | `null` | no |
-| `deletion_protection_enabled` | Enable deletion protection on the NLB and DynamoDB tables. `null` ⇒ follows `!teleport_experimental_mode`.                            | `bool`         | `null`          |    no    |
-| `instance_config`             | Configuration for the auth and proxy ASGs (`auth`, `proxy` keys with `count`, `sizes`, `spot`).                                       | `object`       | `{}`            |    no    |
-| `nlb_internal`                | Use an internal NLB (private subnets) instead of internet-facing (public subnets).                                                    | `bool`         | `true`          |    no    |
-| `nlb_allowed_cidrs`           | CIDRs allowed on the public client port (443) of the NLB.                                                                             | `list(string)` | `["0.0.0.0/0"]` |    no    |
-| `nlb_auth_allowed_cidrs`      | CIDRs allowed on the auth listener (3025). Defaults to empty (cluster SG only). See bootstrap notes.                                  | `list(string)` | `[]`            |    no    |
-| `nlb_privatelink_enabled`     | Expose the NLB as a PrivateLink endpoint service.                                                                                     | `bool`         | `false`         |    no    |
-| `nlb_privatelink_config`      | PrivateLink config: `acceptance_required`, `allowed_principals`, `private_dns_name`, `supported_regions`.                             | `object`       | `{}`            |    no    |
-| `artifacts_bucket_name`       | The name of the S3 bucket for artifacts.                                                                                              | `string`       | `""`            |    no    |
-| `logs_bucket_name`            | The name of the S3 bucket for logs.                                                                                                   | `string`       | `""`            |    no    |
-| `dns_parent_zone_id`          | The ID of the parent DNS zone.                                                                                                        | `string`       | n/a             |   yes    |
-| `dns_parent_zone_name`        | The name of the parent DNS zone.                                                                                                      | `string`       | n/a             |   yes    |
-| `vpc_id`                      | The ID of the VPC to deploy resources into.                                                                                           | `string`       | n/a             |   yes    |
-| `vpc_private_subnet_ids`      | The IDs of the private subnets in the VPC.                                                                                            | `list(string)` | n/a             |   yes    |
-| `vpc_public_subnet_ids`       | The IDs of the public subnets. Required when `nlb_internal = false`; may be empty otherwise.                                          | `list(string)` | `[]`            |    no    |
-| `aws_region_name`             | The name of the AWS region.                                                                                                           | `string`       | `""`            |    no    |
-| `aws_account_id`              | The ID of the AWS account.                                                                                                            | `string`       | `""`            |    no    |
-| `aws_kv_namespace`            | The namespace or prefix for AWS SSM parameters and similar resources.                                                                 | `string`       | `""`            |    no    |
+| Name                                 | Description                                                                                                                                                               | Type           | Default         | Required |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------- | :------: |
+| `teleport_runtime_version`           | The runtime version of Teleport (v18 recommended).                                                                                                                        | `string`       | n/a             |   yes    |
+| `teleport_letsencrypt_email`         | The email address to use for Let's Encrypt.                                                                                                                               | `string`       | n/a             |   yes    |
+| `teleport_letsencrypt_key_type`      | Key type of the proxies' Let's Encrypt certificate (`ecdsa-p256`, `ecdsa-p384`, `rsa-2048`, `rsa-3072`, `rsa-4096`). `null` ⇒ certbot's default (ECDSA P-256). See notes. | `string`       | `null`          |    no    |
+| `teleport_setup_mode`                | Toggle Teleport setup mode.                                                                                                                                               | `bool`         | `true`          |    no    |
+| `teleport_experimental_mode`         | Toggle Teleport experimental mode.                                                                                                                                        | `bool`         | `false`         |    no    |
+| `teleport_auth_address`              | Override the `host[:port]` proxies dial to reach auth. Empty ⇒ cluster FQDN (may be shadowed by PrivateLink private DNS — see notes).                                     | `string`       | `""`            |    no    |
+| `teleport_signature_algorithm_suite` | CA signature algorithm suite (`legacy`, `balanced-v1`, ...). `null` ⇒ keep the cluster's current suite; rotate CAs after a change.                                        | `string`       | `null`          |    no    |
+| `deletion_protection_enabled`        | Enable deletion protection on the NLB and DynamoDB tables. `null` ⇒ follows `!teleport_experimental_mode`.                                                                | `bool`         | `null`          |    no    |
+| `instance_config`                    | Configuration for the auth and proxy ASGs (`auth`, `proxy` keys with `count`, `sizes`, `spot`).                                                                           | `object`       | `{}`            |    no    |
+| `nlb_internal`                       | Use an internal NLB (private subnets) instead of internet-facing (public subnets).                                                                                        | `bool`         | `true`          |    no    |
+| `nlb_allowed_cidrs`                  | CIDRs allowed on the public client port (443) of the NLB.                                                                                                                 | `list(string)` | `["0.0.0.0/0"]` |    no    |
+| `nlb_auth_allowed_cidrs`             | CIDRs allowed on the auth listener (3025). Defaults to empty (cluster SG only). See bootstrap notes.                                                                      | `list(string)` | `[]`            |    no    |
+| `nlb_privatelink_enabled`            | Expose the NLB as a PrivateLink endpoint service.                                                                                                                         | `bool`         | `false`         |    no    |
+| `nlb_privatelink_config`             | PrivateLink config: `acceptance_required`, `allowed_principals`, `private_dns_name`, `supported_regions`.                                                                 | `object`       | `{}`            |    no    |
+| `artifacts_bucket_name`              | The name of the S3 bucket for artifacts.                                                                                                                                  | `string`       | `""`            |    no    |
+| `logs_bucket_name`                   | The name of the S3 bucket for logs.                                                                                                                                       | `string`       | `""`            |    no    |
+| `dns_parent_zone_id`                 | The ID of the parent DNS zone.                                                                                                                                            | `string`       | n/a             |   yes    |
+| `dns_parent_zone_name`               | The name of the parent DNS zone.                                                                                                                                          | `string`       | n/a             |   yes    |
+| `vpc_id`                             | The ID of the VPC to deploy resources into.                                                                                                                               | `string`       | n/a             |   yes    |
+| `vpc_private_subnet_ids`             | The IDs of the private subnets in the VPC.                                                                                                                                | `list(string)` | n/a             |   yes    |
+| `vpc_public_subnet_ids`              | The IDs of the public subnets. Required when `nlb_internal = false`; may be empty otherwise.                                                                              | `list(string)` | `[]`            |    no    |
+| `aws_region_name`                    | The name of the AWS region.                                                                                                                                               | `string`       | `""`            |    no    |
+| `aws_account_id`                     | The ID of the AWS account.                                                                                                                                                | `string`       | `""`            |    no    |
+| `aws_kv_namespace`                   | The namespace or prefix for AWS SSM parameters and similar resources.                                                                                                     | `string`       | `""`            |    no    |
 
 ### Outputs
 

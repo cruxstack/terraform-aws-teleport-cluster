@@ -1,0 +1,57 @@
+#!/bin/bash
+# shellcheck disable=SC1091
+# Replaces the AMI's copy (gravitational/teleport assets/aws/files/bin). Called
+# hourly: renews the certificate when it is due, and re-issues it at once when its
+# key isn't TELEPORT_LETSENCRYPT_KEY_TYPE, since renewals otherwise keep the key
+# type it was first issued with. Renewed certs are uploaded to the S3 bucket, where
+# the proxies pick them up.
+
+set -e
+if [[ "${DEBUG:-false}" == "true" ]]; then
+  set -x
+fi
+
+. /etc/teleport.d/conf
+. /usr/local/bin/teleport-letsencrypt-key
+
+if [ ! -f /etc/teleport.d/role.auth ] && [ ! -f /etc/teleport.d/role.all ]; then
+  echo "Not running 'auth' or 'all' role, exiting with success"
+  exit 0
+fi
+
+# Fetching certbot state
+aws s3 sync '--exclude=records/*' --exact-timestamps "s3://${TELEPORT_S3_BUCKET}" /etc/letsencrypt/ --sse=AES256
+
+# s3 does not support symlinks, we have to create them after the sync, else certbot will fail.
+# live/ symlinks point to the latest archive/<domain>/<object>XX.pem where XX is incremented at each cert-renewal.
+# The last iteration is retrieved by listing all fullchains, sorting them by iteration (this is not alphabetical order
+# because fullchain10.pem should be greater than fullchain2.pem). We finally strip the id from the filename.
+ARCHIVE_NUMBER="$(
+  find "/etc/letsencrypt/archive/${TELEPORT_DOMAIN_NAME}/" -iname "fullchain*.pem" |
+    sort -V |
+    tail -n 1 |
+    sed 's@.\+fullchain\([[:digit:]]\+\)\.pem@\1@'
+)"
+
+PEM_FILES="cert chain fullchain privkey"
+
+for PEM_FILE in $PEM_FILES; do
+  rm "/etc/letsencrypt/live/${TELEPORT_DOMAIN_NAME}/${PEM_FILE}.pem"
+  ln -sf "/etc/letsencrypt/archive/${TELEPORT_DOMAIN_NAME}/${PEM_FILE}${ARCHIVE_NUMBER}.pem" "/etc/letsencrypt/live/${TELEPORT_DOMAIN_NAME}/${PEM_FILE}.pem"
+done
+
+WANT="${TELEPORT_LETSENCRYPT_KEY_TYPE:-}"
+HAVE="$(letsencrypt_key_of "/etc/letsencrypt/live/${TELEPORT_DOMAIN_NAME}/cert.pem")"
+
+# re-issue only when the current key was read, so a certificate that can't be
+# read never forces a renewal every hour against Let's Encrypt's rate limits
+if [ -n "${WANT}" ] && [ -n "${HAVE}" ] && [ "${HAVE}" != "${WANT}" ]; then
+  KEY_ARGS="$(letsencrypt_key_args)"
+  echo "Certificate key is ${HAVE}, not ${WANT}. Re-issuing it."
+  # shellcheck disable=SC2086
+  /usr/local/bin/certbot renew --cert-name "${TELEPORT_DOMAIN_NAME}" ${KEY_ARGS} --force-renewal --deploy-hook=/usr/local/bin/teleport-upload-cert
+else
+  # This is called periodically, if renewal is successful
+  # certs are uploaded to the S3 Bucket
+  /usr/local/bin/certbot renew --deploy-hook=/usr/local/bin/teleport-upload-cert
+fi

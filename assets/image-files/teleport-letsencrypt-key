@@ -1,0 +1,29 @@
+#!/bin/bash
+# Sourced by teleport-get-cert and teleport-renew-cert. TELEPORT_LETSENCRYPT_KEY_TYPE
+# comes from /etc/teleport.d/conf; when it's empty, certbot keeps its own default.
+
+# prints the certbot flags for the key type, or nothing when it isn't set
+letsencrypt_key_args() {
+  case "${TELEPORT_LETSENCRYPT_KEY_TYPE:-}" in
+  "") ;;
+  ecdsa-p256) echo "--key-type ecdsa --elliptic-curve secp256r1" ;;
+  ecdsa-p384) echo "--key-type ecdsa --elliptic-curve secp384r1" ;;
+  rsa-2048 | rsa-3072 | rsa-4096) echo "--key-type rsa --rsa-key-size ${TELEPORT_LETSENCRYPT_KEY_TYPE#rsa-}" ;;
+  *)
+    echo "unsupported TELEPORT_LETSENCRYPT_KEY_TYPE: ${TELEPORT_LETSENCRYPT_KEY_TYPE}" >&2
+    return 1
+    ;;
+  esac
+}
+
+# prints the key type of a certificate file in the same terms, such as rsa-4096
+# or ecdsa-p256, or nothing when it can't be read
+letsencrypt_key_of() {
+  local text
+  text="$(openssl x509 -in "$1" -noout -text 2>/dev/null)" || return 0
+  if [[ "${text}" == *"rsaEncryption"* && "${text}" =~ Public-Key:\ \(([0-9]+)\ bit\) ]]; then
+    echo "rsa-${BASH_REMATCH[1]}"
+  elif [[ "${text}" =~ NIST\ CURVE:\ P-([0-9]+) ]]; then
+    echo "ecdsa-p${BASH_REMATCH[1]}"
+  fi
+}

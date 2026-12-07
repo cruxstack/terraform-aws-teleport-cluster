@@ -1,0 +1,35 @@
+#!/bin/bash
+# shellcheck disable=SC1091
+# Replaces the AMI's copy (gravitational/teleport assets/aws/files/bin) to request
+# the key type in TELEPORT_LETSENCRYPT_KEY_TYPE. It uses a DNS-01 challenge, so the
+# auth server modifies the route53 zone to prove to Let's Encrypt it owns the domain.
+
+set -e
+if [[ "${DEBUG:-false}" == "true" ]]; then
+  set -x
+fi
+
+. /etc/teleport.d/conf
+. /usr/local/bin/teleport-letsencrypt-key
+
+if [ ! -f /etc/teleport.d/role.auth ] && [ ! -f /etc/teleport.d/role.all ]; then
+  echo "Not running 'auth' or 'all' role, exiting with success"
+  exit 0
+fi
+
+PATH_TO_CHECK="s3://${TELEPORT_S3_BUCKET}/live/${TELEPORT_DOMAIN_NAME}/fullchain.pem"
+
+has_fullchain=$(aws s3 ls "${PATH_TO_CHECK}" | wc -l)
+if [ "${has_fullchain}" -gt 0 ]; then
+  echo "${PATH_TO_CHECK} already exists"
+  exit 0
+fi
+
+KEY_ARGS="$(letsencrypt_key_args)"
+
+echo "No certs/keys found in ${TELEPORT_S3_BUCKET}. Going to request certificate for ${TELEPORT_DOMAIN_NAME}."
+# shellcheck disable=SC2086
+/usr/local/bin/certbot certonly -n --agree-tos --email "${TELEPORT_DOMAIN_ADMIN_EMAIL}" --dns-route53 ${KEY_ARGS} -d "${TELEPORT_DOMAIN_NAME}" -d "*.${TELEPORT_DOMAIN_NAME}"
+echo "Got wildcard certificate for ${TELEPORT_DOMAIN_NAME}. Syncing to S3."
+
+aws s3 sync --exact-timestamps /etc/letsencrypt/ "s3://${TELEPORT_S3_BUCKET}" --sse=AES256

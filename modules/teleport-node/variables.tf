@@ -32,6 +32,11 @@ variable "teleport_letsencrypt_email" {
   type = string
 }
 
+variable "teleport_letsencrypt_key_type" {
+  type    = string
+  default = null
+}
+
 variable "teleport_node_type" {
   type        = string
   description = "Type of Teleport server this module manages. Only `auth` and `proxy` are supported in v2 (the `node` role was removed)."
