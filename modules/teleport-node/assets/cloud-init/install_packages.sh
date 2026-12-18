@@ -10,4 +10,5 @@ yum install -y kpatch-runtime
 systemctl enable kpatch.service
 systemctl start kpatch.service
 
-yum update -y
+# al2023 locks dnf to the ami's release; latest pulls fixes published since
+dnf upgrade -y --releasever=latest
