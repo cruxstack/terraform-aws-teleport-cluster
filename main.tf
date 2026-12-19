@@ -322,10 +322,10 @@ module "s3_bucket" {
   allow_ssl_requests_only = true
   source_policy_documents = [data.aws_iam_policy_document.bucket.json]
 
-  logging = {
+  logging = [{
     bucket_name = local.logs_bucket_name
     prefix      = "access/s3/${module.teleport_cluster_label.id}"
-  }
+  }]
 
   lifecycle_configuration_rules = [{
     enabled = true
