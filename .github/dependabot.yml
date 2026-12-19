@@ -1,0 +1,50 @@
+version: 2
+
+# One weekly PR per repo for all version updates; Dependabot refreshes it while
+# it stays open. Security fixes skip the cooldown and are grouped as well.
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directories:
+      - /
+      - /modules/teleport-db-login
+      - /modules/teleport-nlb
+      - /modules/teleport-node
+      - /modules/teleport-ssh-tunnel
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      terraform-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      docker-security:
+        applies-to: security-updates
+        patterns: ["*"]
