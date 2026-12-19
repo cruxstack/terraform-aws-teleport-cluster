@@ -16,7 +16,7 @@ updates:
     multi-ecosystem-group: dependencies
     patterns: ["*"]
     cooldown:
-      default-days: 7
+      default-days: 5
     groups:
       github-actions-security:
         applies-to: security-updates
@@ -32,7 +32,7 @@ updates:
     multi-ecosystem-group: dependencies
     patterns: ["*"]
     cooldown:
-      default-days: 7
+      default-days: 5
     groups:
       terraform-security:
         applies-to: security-updates
@@ -43,7 +43,7 @@ updates:
     multi-ecosystem-group: dependencies
     patterns: ["*"]
     cooldown:
-      default-days: 7
+      default-days: 5
     groups:
       docker-security:
         applies-to: security-updates
