@@ -313,7 +313,7 @@ resource "aws_dynamodb_table" "locks" {
 
 module "s3_bucket" {
   source  = "cloudposse/s3-bucket/aws"
-  version = "3.1.2"
+  version = "4.15.0"
 
   acl                     = "private"
   block_public_policy     = true
