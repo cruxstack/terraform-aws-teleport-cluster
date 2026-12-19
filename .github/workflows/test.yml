@@ -14,4 +14,4 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       - name: Lint Terraform
-        uses: cruxstack/terraform-lint-module-action@a0c8a94b705394731785f8f8913a8027ab12bb56 # v1.0.0
+        uses: cruxstack/terraform-lint-module-action@3234e8891a07eb264f4f4ca9538113ccc8538ad8 # v1.0.1
