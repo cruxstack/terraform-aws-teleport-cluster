@@ -313,7 +313,7 @@ resource "aws_dynamodb_table" "locks" {
 
 module "s3_bucket" {
   source  = "cloudposse/s3-bucket/aws"
-  version = "3.1.2"
+  version = "4.15.0"
 
   acl                     = "private"
   block_public_policy     = true
@@ -322,10 +322,10 @@ module "s3_bucket" {
   allow_ssl_requests_only = true
   source_policy_documents = [data.aws_iam_policy_document.bucket.json]
 
-  logging = {
+  logging = [{
     bucket_name = local.logs_bucket_name
     prefix      = "access/s3/${module.teleport_cluster_label.id}"
-  }
+  }]
 
   lifecycle_configuration_rules = [{
     enabled = true
